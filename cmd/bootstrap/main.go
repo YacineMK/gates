@@ -44,7 +44,7 @@ func run(addr, dbPath string) error {
 
 	srv := grpc.NewServer()
 	pb.RegisterRegisterServiceServer(srv, bootstrap.NewRegistry(conn))
-	reflection.Register(srv) 
+	reflection.Register(srv)
 
 	go func() {
 		<-ctx.Done()
