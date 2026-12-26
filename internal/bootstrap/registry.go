@@ -1,0 +1,67 @@
+package bootstrap
+
+import (
+	"context"
+	"database/sql"
+	"log"
+	"strconv"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	pb "github.com/YacineMK/gates/proto"
+)
+
+type Registry struct {
+	pb.UnimplementedRegisterServiceServer
+	db *sql.DB
+}
+
+func NewRegistry(db *sql.DB) *Registry {
+	return &Registry{db: db}
+}
+
+func (r *Registry) Register(ctx context.Context, req *pb.RegisterRequest) (*pb.RegisterResponse, error) {
+	if req.GetNodeId() == "" || req.GetAddress() == "" {
+		return nil, status.Error(codes.InvalidArgument, "node_id and address are required")
+	}
+	if port, err := strconv.ParseUint(req.GetPort(), 10, 16); err != nil || port == 0 {
+		return nil, status.Error(codes.InvalidArgument, "port must be a number between 1 and 65535")
+	}
+
+	_, err := r.db.ExecContext(ctx, `
+		INSERT INTO nodes (node_id, address, port) VALUES (?, ?, ?)
+		ON CONFLICT(node_id) DO UPDATE SET address = excluded.address, port = excluded.port`,
+		req.GetNodeId(), req.GetAddress(), req.GetPort())
+	if err != nil {
+		return nil, internalError("register node", err)
+	}
+	log.Printf("registered node %q at %q port %s", req.GetNodeId(), req.GetAddress(), req.GetPort())
+	return &pb.RegisterResponse{Success: true, Message: "node registered"}, nil
+}
+
+func (r *Registry) GetNodes(ctx context.Context, _ *pb.GetNodesRequest) (*pb.GetNodesResponse, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT node_id, address, port FROM nodes ORDER BY node_id`)
+	if err != nil {
+		return nil, internalError("get nodes", err)
+	}
+	defer rows.Close()
+
+	resp := &pb.GetNodesResponse{}
+	for rows.Next() {
+		n := &pb.Node{}
+		if err := rows.Scan(&n.NodeId, &n.Address, &n.Port); err != nil {
+			return nil, internalError("get nodes", err)
+		}
+		resp.Nodes = append(resp.Nodes, n)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, internalError("get nodes", err)
+	}
+	return resp, nil
+}
+
+func internalError(op string, err error) error {
+	log.Printf("%s: %v", op, err)
+	return status.Errorf(codes.Internal, "failed to %s", op)
+}
