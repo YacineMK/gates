@@ -35,7 +35,7 @@ func (r *Registry) Register(ctx context.Context, req *pb.RegisterRequest) (*pb.R
 
 	_, err = r.db.ExecContext(ctx, `
 		INSERT INTO nodes (node_id, address, port) VALUES (?, ?, ?)
-		ON CONFLICT(node_id) DO UPDATE SET address = excluded.address, port = excluded.port`,
+		ON CONFLICT(address, port) DO UPDATE SET node_id = excluded.node_id`,
 		req.GetNodeId(), req.GetAddress(), strconv.FormatUint(port, 10))
 	if err != nil {
 		return nil, internalError("register node", err)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -50,7 +51,8 @@ func TestRegisterAndGetNodes(t *testing.T) {
 	for _, req := range []*pb.RegisterRequest{
 		{NodeId: "a", Address: "10.0.0.1", Port: "9000"},
 		{NodeId: "b", Address: "10.0.0.2", Port: "09001"},
-		{NodeId: "a", Address: "10.0.0.3", Port: "9002"}, // re-register updates
+		{NodeId: "c", Address: "10.0.0.1", Port: "9000"}, // same address: renamed
+		{NodeId: "b", Address: "10.0.0.3", Port: "9002"}, // same id: must not replace b
 	} {
 		resp, err := client.Register(ctx, req)
 		if err != nil || !resp.GetSuccess() {
@@ -66,15 +68,14 @@ func TestRegisterAndGetNodes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	nodes := resp.GetNodes()
-	if len(nodes) != 2 {
-		t.Fatalf("got %d nodes, want 2: %v", len(nodes), nodes)
+	var got []string
+	for _, n := range resp.GetNodes() {
+		got = append(got, n.GetNodeId()+" "+n.GetAddress()+":"+n.GetPort())
 	}
-	if nodes[0].GetNodeId() != "a" || nodes[0].GetAddress() != "10.0.0.3" || nodes[0].GetPort() != "9002" {
-		t.Errorf("node a not updated: %v", nodes[0])
-	}
-	if nodes[1].GetNodeId() != "b" || nodes[1].GetPort() != "9001" {
-		t.Errorf("unexpected second node: %v", nodes[1])
+	slices.Sort(got)
+	want := []string{"b 10.0.0.2:9001", "b 10.0.0.3:9002", "c 10.0.0.1:9000"}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }
 

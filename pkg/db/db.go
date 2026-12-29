@@ -12,9 +12,10 @@ import (
 
 const schema = `
 CREATE TABLE IF NOT EXISTS nodes (
-	node_id TEXT PRIMARY KEY,
+	node_id TEXT NOT NULL,
 	address TEXT NOT NULL,
-	port    TEXT NOT NULL
+	port    TEXT NOT NULL,
+	PRIMARY KEY (address, port)
 )`
 
 // ConnectToDB opens the SQLite file at path, creating it (and its directory)
