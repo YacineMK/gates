@@ -15,6 +15,8 @@ import (
 	"unicode/utf8"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	pb "github.com/YacineMK/gates/proto"
 )
@@ -104,4 +106,38 @@ func (s *Server) ListFiles(_ *pb.ListFilesRequest, stream grpc.ServerStreamingSe
 		}
 	}
 	return nil
+}
+
+func (s *Server) Download(req *pb.DownloadRequest, stream grpc.ServerStreamingServer[pb.Chunk]) error {
+	for name, f := range s.snapshot() {
+		if f.sha256 == req.GetSha256() {
+			return s.send(name, stream)
+		}
+	}
+	return status.Error(codes.NotFound, "file not found")
+}
+
+func (s *Server) send(name string, stream grpc.ServerStreamingServer[pb.Chunk]) error {
+	f, err := s.root.Open(name)
+	if err != nil {
+		log.Printf("open %q: %v", name, err)
+		return status.Error(codes.NotFound, "file not found")
+	}
+	defer f.Close()
+	for {
+		buf := make([]byte, 64<<10) // gRPC may still read a sent buffer, so do not reuse it
+		n, err := f.Read(buf)
+		if n > 0 {
+			if err := stream.Send(&pb.Chunk{Data: buf[:n]}); err != nil {
+				return err
+			}
+		}
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			log.Printf("read %q: %v", name, err)
+			return status.Error(codes.Internal, "failed to read file")
+		}
+	}
 }
