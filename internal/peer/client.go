@@ -27,7 +27,10 @@ import (
 	pb "github.com/YacineMK/gates/proto"
 )
 
-const callTimeout = 5 * time.Second
+var (
+	callTimeout  = 5 * time.Second
+	pieceTimeout = 10 * time.Minute
+)
 
 func dial(addr string) (*grpc.ClientConn, error) {
 	return grpc.NewClient("passthrough:///"+addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
@@ -263,7 +266,7 @@ func download(ctx context.Context, sources []*source, id string, pieces *pb.GetP
 }
 
 func (s *source) fetch(ctx context.Context, id string, piece, size int64, hash []byte) ([]byte, error) {
-	ctx, cancel := context.WithCancel(ctx)
+	ctx, cancel := context.WithTimeout(ctx, pieceTimeout)
 	defer cancel()
 	stalled := time.AfterFunc(callTimeout, cancel)
 	defer stalled.Stop()
