@@ -12,6 +12,7 @@ import (
 	"google.golang.org/grpc/reflection"
 
 	"github.com/YacineMK/gates/internal/bootstrap"
+	"github.com/YacineMK/gates/internal/server"
 	"github.com/YacineMK/gates/pkg/db"
 	pb "github.com/YacineMK/gates/proto"
 )
@@ -46,12 +47,5 @@ func run(addr, dbPath string) error {
 	pb.RegisterRegisterServiceServer(srv, bootstrap.NewRegistry(conn))
 	reflection.Register(srv)
 
-	go func() {
-		<-ctx.Done()
-		log.Print("shutting down")
-		srv.GracefulStop()
-	}()
-
-	log.Printf("bootstrap server listening on %s", lis.Addr())
-	return srv.Serve(lis)
+	return server.Serve(ctx, srv, lis)
 }
