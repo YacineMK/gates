@@ -13,6 +13,9 @@ import (
 	pb "github.com/YacineMK/gates/proto"
 )
 
+// nodeTTL is how long a node stays listed after its last Register call.
+const nodeTTL = 60 * time.Second
+
 type Registry struct {
 	pb.UnimplementedRegisterServiceServer
 	db *sql.DB
@@ -46,7 +49,8 @@ func (r *Registry) Register(ctx context.Context, req *pb.RegisterRequest) (*pb.R
 }
 
 func (r *Registry) GetNodes(ctx context.Context, _ *pb.GetNodesRequest) (*pb.GetNodesResponse, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT node_id, address, port FROM nodes ORDER BY node_id`)
+	rows, err := r.db.QueryContext(ctx, `SELECT node_id, address, port FROM nodes WHERE last_seen > ? ORDER BY node_id`,
+		time.Now().Add(-nodeTTL).Unix())
 	if err != nil {
 		return nil, internalError("get nodes", err)
 	}
