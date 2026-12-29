@@ -4,6 +4,7 @@ import (
 	"context"
 	"net"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"google.golang.org/grpc"
@@ -86,6 +87,8 @@ func TestRegisterRejectsInvalid(t *testing.T) {
 		{NodeId: "a", Address: "10.0.0.1", Port: "abc"},
 		{NodeId: "a", Address: "10.0.0.1", Port: "0"},
 		{NodeId: "a", Address: "10.0.0.1", Port: "70000"},
+		{NodeId: strings.Repeat("a", 129), Address: "10.0.0.1", Port: "9000"},
+		{NodeId: "a", Address: strings.Repeat("a", 254), Port: "9000"},
 	} {
 		if _, err := client.Register(context.Background(), req); status.Code(err) != codes.InvalidArgument {
 			t.Errorf("Register(%v) error = %v, want InvalidArgument", req, err)
