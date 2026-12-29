@@ -208,3 +208,25 @@ func TestGetSurvivesBadPeers(t *testing.T) {
 		t.Errorf("got %d bytes, err %v, want %d bytes", len(got), err, len(content))
 	}
 }
+
+func TestGetResumes(t *testing.T) {
+	addr := startBootstrap(t)
+	content := strings.Repeat("0123456789", 1<<20)
+	share, dir := t.TempDir(), t.TempDir()
+	write(t, filepath.Join(share, "file"), content)
+	peer := &limited{Server: shareDir(t, share)}
+	peer.left.Store(2)
+	startPeer(t, addr, "peer", peer)
+
+	id := idOf(t, content)
+	write(t, filepath.Join(dir, ".gates-"+id+".part"), content[:pieceSize]+strings.Repeat("damaged!", pieceSize/8))
+	if err := Get(context.Background(), addr, id, filepath.Join(dir, "out")); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(filepath.Join(dir, "out")); err != nil || string(got) != content {
+		t.Errorf("got %d bytes, err %v, want %d bytes", len(got), err, len(content))
+	}
+	if left := peer.left.Load(); left != 0 {
+		t.Errorf("%d of the 2 expected pieces were not downloaded", left)
+	}
+}
