@@ -55,7 +55,8 @@ The bootstrap server only knows who is online. Files never pass through it.
 - **No login or encryption.** Everyone who can reach a peer can read what it
   shares. Use it on a network you trust.
 - Only files directly in the folder are shared, not subfolders, symlinks or
-  dotfiles. Changes show up within about 20 seconds.
+  dotfiles. Changes show up within about 20 seconds, big files
+  once they are hashed.
 - Peers disappear from the list about a minute after they stop.
 - Peers behind NAT cannot be reached from outside their network.
 - Files can be up to 500 GB.
