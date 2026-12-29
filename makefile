@@ -9,8 +9,8 @@ help: ## Show available targets
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
 
 tools: ## Install the protoc Go plugins into ./bin
-	GOBIN=$(BIN) go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
-	GOBIN=$(BIN) go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
+	GOBIN="$(BIN)" go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+	GOBIN="$(BIN)" go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
 
 proto: tools ## Regenerate Go code from proto/message.proto
 	PATH="$(BIN):$$PATH" protoc \
@@ -19,7 +19,7 @@ proto: tools ## Regenerate Go code from proto/message.proto
 		proto/message.proto
 
 build: ## Build the server to ./bin/bootstrap
-	go build -o $(BIN)/bootstrap ./cmd/bootstrap
+	go build -o bin/bootstrap ./cmd/bootstrap
 
 run: ## Run the server (override with ADDR=... DB=...)
 	go run ./cmd/bootstrap -addr "$(ADDR)" -db "$(DB)"
@@ -42,4 +42,4 @@ tidy: ## Tidy go.mod and go.sum
 	go mod tidy
 
 clean: ## Remove ./bin (keeps the database)
-	rm -rf $(BIN)
+	rm -rf bin
