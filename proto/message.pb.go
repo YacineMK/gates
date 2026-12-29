@@ -369,6 +369,102 @@ func (x *File) GetSha256() string {
 	return ""
 }
 
+type GetPiecesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPiecesRequest) Reset() {
+	*x = GetPiecesRequest{}
+	mi := &file_proto_message_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPiecesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPiecesRequest) ProtoMessage() {}
+
+func (x *GetPiecesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_message_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPiecesRequest.ProtoReflect.Descriptor instead.
+func (*GetPiecesRequest) Descriptor() ([]byte, []int) {
+	return file_proto_message_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetPiecesRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type GetPiecesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Size          int64                  `protobuf:"varint,1,opt,name=size,proto3" json:"size,omitempty"`
+	Hashes        []byte                 `protobuf:"bytes,2,opt,name=hashes,proto3" json:"hashes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPiecesResponse) Reset() {
+	*x = GetPiecesResponse{}
+	mi := &file_proto_message_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPiecesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPiecesResponse) ProtoMessage() {}
+
+func (x *GetPiecesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_message_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPiecesResponse.ProtoReflect.Descriptor instead.
+func (*GetPiecesResponse) Descriptor() ([]byte, []int) {
+	return file_proto_message_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *GetPiecesResponse) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *GetPiecesResponse) GetHashes() []byte {
+	if x != nil {
+		return x.Hashes
+	}
+	return nil
+}
+
 type DownloadRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Sha256        string                 `protobuf:"bytes,1,opt,name=sha256,proto3" json:"sha256,omitempty"`
@@ -378,7 +474,7 @@ type DownloadRequest struct {
 
 func (x *DownloadRequest) Reset() {
 	*x = DownloadRequest{}
-	mi := &file_proto_message_proto_msgTypes[7]
+	mi := &file_proto_message_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -390,7 +486,7 @@ func (x *DownloadRequest) String() string {
 func (*DownloadRequest) ProtoMessage() {}
 
 func (x *DownloadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_message_proto_msgTypes[7]
+	mi := &file_proto_message_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -403,7 +499,7 @@ func (x *DownloadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DownloadRequest.ProtoReflect.Descriptor instead.
 func (*DownloadRequest) Descriptor() ([]byte, []int) {
-	return file_proto_message_proto_rawDescGZIP(), []int{7}
+	return file_proto_message_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *DownloadRequest) GetSha256() string {
@@ -422,7 +518,7 @@ type Chunk struct {
 
 func (x *Chunk) Reset() {
 	*x = Chunk{}
-	mi := &file_proto_message_proto_msgTypes[8]
+	mi := &file_proto_message_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -434,7 +530,7 @@ func (x *Chunk) String() string {
 func (*Chunk) ProtoMessage() {}
 
 func (x *Chunk) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_message_proto_msgTypes[8]
+	mi := &file_proto_message_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -447,7 +543,7 @@ func (x *Chunk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Chunk.ProtoReflect.Descriptor instead.
 func (*Chunk) Descriptor() ([]byte, []int) {
-	return file_proto_message_proto_rawDescGZIP(), []int{8}
+	return file_proto_message_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Chunk) GetData() []byte {
@@ -480,16 +576,22 @@ const file_proto_message_proto_rawDesc = "" +
 	"\x04File\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04size\x18\x02 \x01(\x03R\x04size\x12\x16\n" +
-	"\x06sha256\x18\x03 \x01(\tR\x06sha256\")\n" +
+	"\x06sha256\x18\x03 \x01(\tR\x06sha256\"\"\n" +
+	"\x10GetPiecesRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"?\n" +
+	"\x11GetPiecesResponse\x12\x12\n" +
+	"\x04size\x18\x01 \x01(\x03R\x04size\x12\x16\n" +
+	"\x06hashes\x18\x02 \x01(\fR\x06hashes\")\n" +
 	"\x0fDownloadRequest\x12\x16\n" +
 	"\x06sha256\x18\x01 \x01(\tR\x06sha256\"\x1b\n" +
 	"\x05Chunk\x12\x12\n" +
 	"\x04data\x18\x01 \x01(\fR\x04data2\x8b\x01\n" +
 	"\x0fRegisterService\x12;\n" +
 	"\bRegister\x12\x16.gates.RegisterRequest\x1a\x17.gates.RegisterResponse\x12;\n" +
-	"\bGetNodes\x12\x16.gates.GetNodesRequest\x1a\x17.gates.GetNodesResponse2v\n" +
+	"\bGetNodes\x12\x16.gates.GetNodesRequest\x1a\x17.gates.GetNodesResponse2\xb6\x01\n" +
 	"\vFileService\x123\n" +
-	"\tListFiles\x12\x17.gates.ListFilesRequest\x1a\v.gates.File0\x01\x122\n" +
+	"\tListFiles\x12\x17.gates.ListFilesRequest\x1a\v.gates.File0\x01\x12>\n" +
+	"\tGetPieces\x12\x17.gates.GetPiecesRequest\x1a\x18.gates.GetPiecesResponse\x122\n" +
 	"\bDownload\x12\x16.gates.DownloadRequest\x1a\f.gates.Chunk0\x01B!Z\x1fgithub.com/YacineMK/gates/protob\x06proto3"
 
 var (
@@ -504,33 +606,37 @@ func file_proto_message_proto_rawDescGZIP() []byte {
 	return file_proto_message_proto_rawDescData
 }
 
-var file_proto_message_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_proto_message_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_proto_message_proto_goTypes = []any{
-	(*RegisterRequest)(nil),  // 0: gates.RegisterRequest
-	(*RegisterResponse)(nil), // 1: gates.RegisterResponse
-	(*Node)(nil),             // 2: gates.Node
-	(*GetNodesRequest)(nil),  // 3: gates.GetNodesRequest
-	(*GetNodesResponse)(nil), // 4: gates.GetNodesResponse
-	(*ListFilesRequest)(nil), // 5: gates.ListFilesRequest
-	(*File)(nil),             // 6: gates.File
-	(*DownloadRequest)(nil),  // 7: gates.DownloadRequest
-	(*Chunk)(nil),            // 8: gates.Chunk
+	(*RegisterRequest)(nil),   // 0: gates.RegisterRequest
+	(*RegisterResponse)(nil),  // 1: gates.RegisterResponse
+	(*Node)(nil),              // 2: gates.Node
+	(*GetNodesRequest)(nil),   // 3: gates.GetNodesRequest
+	(*GetNodesResponse)(nil),  // 4: gates.GetNodesResponse
+	(*ListFilesRequest)(nil),  // 5: gates.ListFilesRequest
+	(*File)(nil),              // 6: gates.File
+	(*GetPiecesRequest)(nil),  // 7: gates.GetPiecesRequest
+	(*GetPiecesResponse)(nil), // 8: gates.GetPiecesResponse
+	(*DownloadRequest)(nil),   // 9: gates.DownloadRequest
+	(*Chunk)(nil),             // 10: gates.Chunk
 }
 var file_proto_message_proto_depIdxs = []int32{
-	2, // 0: gates.GetNodesResponse.nodes:type_name -> gates.Node
-	0, // 1: gates.RegisterService.Register:input_type -> gates.RegisterRequest
-	3, // 2: gates.RegisterService.GetNodes:input_type -> gates.GetNodesRequest
-	5, // 3: gates.FileService.ListFiles:input_type -> gates.ListFilesRequest
-	7, // 4: gates.FileService.Download:input_type -> gates.DownloadRequest
-	1, // 5: gates.RegisterService.Register:output_type -> gates.RegisterResponse
-	4, // 6: gates.RegisterService.GetNodes:output_type -> gates.GetNodesResponse
-	6, // 7: gates.FileService.ListFiles:output_type -> gates.File
-	8, // 8: gates.FileService.Download:output_type -> gates.Chunk
-	5, // [5:9] is the sub-list for method output_type
-	1, // [1:5] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	2,  // 0: gates.GetNodesResponse.nodes:type_name -> gates.Node
+	0,  // 1: gates.RegisterService.Register:input_type -> gates.RegisterRequest
+	3,  // 2: gates.RegisterService.GetNodes:input_type -> gates.GetNodesRequest
+	5,  // 3: gates.FileService.ListFiles:input_type -> gates.ListFilesRequest
+	7,  // 4: gates.FileService.GetPieces:input_type -> gates.GetPiecesRequest
+	9,  // 5: gates.FileService.Download:input_type -> gates.DownloadRequest
+	1,  // 6: gates.RegisterService.Register:output_type -> gates.RegisterResponse
+	4,  // 7: gates.RegisterService.GetNodes:output_type -> gates.GetNodesResponse
+	6,  // 8: gates.FileService.ListFiles:output_type -> gates.File
+	8,  // 9: gates.FileService.GetPieces:output_type -> gates.GetPiecesResponse
+	10, // 10: gates.FileService.Download:output_type -> gates.Chunk
+	6,  // [6:11] is the sub-list for method output_type
+	1,  // [1:6] is the sub-list for method input_type
+	1,  // [1:1] is the sub-list for extension type_name
+	1,  // [1:1] is the sub-list for extension extendee
+	0,  // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_proto_message_proto_init() }
@@ -544,7 +650,7 @@ func file_proto_message_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_message_proto_rawDesc), len(file_proto_message_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

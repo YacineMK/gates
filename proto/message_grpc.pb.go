@@ -160,6 +160,7 @@ var RegisterService_ServiceDesc = grpc.ServiceDesc{
 
 const (
 	FileService_ListFiles_FullMethodName = "/gates.FileService/ListFiles"
+	FileService_GetPieces_FullMethodName = "/gates.FileService/GetPieces"
 	FileService_Download_FullMethodName  = "/gates.FileService/Download"
 )
 
@@ -168,6 +169,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type FileServiceClient interface {
 	ListFiles(ctx context.Context, in *ListFilesRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[File], error)
+	GetPieces(ctx context.Context, in *GetPiecesRequest, opts ...grpc.CallOption) (*GetPiecesResponse, error)
 	Download(ctx context.Context, in *DownloadRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Chunk], error)
 }
 
@@ -198,6 +200,16 @@ func (c *fileServiceClient) ListFiles(ctx context.Context, in *ListFilesRequest,
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type FileService_ListFilesClient = grpc.ServerStreamingClient[File]
 
+func (c *fileServiceClient) GetPieces(ctx context.Context, in *GetPiecesRequest, opts ...grpc.CallOption) (*GetPiecesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPiecesResponse)
+	err := c.cc.Invoke(ctx, FileService_GetPieces_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *fileServiceClient) Download(ctx context.Context, in *DownloadRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Chunk], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	stream, err := c.cc.NewStream(ctx, &FileService_ServiceDesc.Streams[1], FileService_Download_FullMethodName, cOpts...)
@@ -222,6 +234,7 @@ type FileService_DownloadClient = grpc.ServerStreamingClient[Chunk]
 // for forward compatibility.
 type FileServiceServer interface {
 	ListFiles(*ListFilesRequest, grpc.ServerStreamingServer[File]) error
+	GetPieces(context.Context, *GetPiecesRequest) (*GetPiecesResponse, error)
 	Download(*DownloadRequest, grpc.ServerStreamingServer[Chunk]) error
 	mustEmbedUnimplementedFileServiceServer()
 }
@@ -235,6 +248,9 @@ type UnimplementedFileServiceServer struct{}
 
 func (UnimplementedFileServiceServer) ListFiles(*ListFilesRequest, grpc.ServerStreamingServer[File]) error {
 	return status.Error(codes.Unimplemented, "method ListFiles not implemented")
+}
+func (UnimplementedFileServiceServer) GetPieces(context.Context, *GetPiecesRequest) (*GetPiecesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetPieces not implemented")
 }
 func (UnimplementedFileServiceServer) Download(*DownloadRequest, grpc.ServerStreamingServer[Chunk]) error {
 	return status.Error(codes.Unimplemented, "method Download not implemented")
@@ -271,6 +287,24 @@ func _FileService_ListFiles_Handler(srv interface{}, stream grpc.ServerStream) e
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type FileService_ListFilesServer = grpc.ServerStreamingServer[File]
 
+func _FileService_GetPieces_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPiecesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FileServiceServer).GetPieces(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FileService_GetPieces_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FileServiceServer).GetPieces(ctx, req.(*GetPiecesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _FileService_Download_Handler(srv interface{}, stream grpc.ServerStream) error {
 	m := new(DownloadRequest)
 	if err := stream.RecvMsg(m); err != nil {
@@ -288,7 +322,12 @@ type FileService_DownloadServer = grpc.ServerStreamingServer[Chunk]
 var FileService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "gates.FileService",
 	HandlerType: (*FileServiceServer)(nil),
-	Methods:     []grpc.MethodDesc{},
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "GetPieces",
+			Handler:    _FileService_GetPieces_Handler,
+		},
+	},
 	Streams: []grpc.StreamDesc{
 		{
 			StreamName:    "ListFiles",
