@@ -146,3 +146,31 @@ func TestListAndGet(t *testing.T) {
 		t.Error("Get of an unknown hash succeeded")
 	}
 }
+
+type liar struct {
+	pb.UnimplementedFileServiceServer
+}
+
+func (liar) Download(_ *pb.DownloadRequest, stream grpc.ServerStreamingServer[pb.Chunk]) error {
+	return stream.Send(&pb.Chunk{Data: []byte("fake")})
+}
+
+func TestGetRejectsFakeContent(t *testing.T) {
+	ctx := context.Background()
+	addr := startBootstrap(t)
+	startPeer(t, addr, "1-liar", liar{}) // listed first
+	dir := t.TempDir()
+	if err := Get(ctx, addr, sum("real"), filepath.Join(dir, "out")); err == nil {
+		t.Error("accepted fake content")
+	}
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
+		t.Errorf("left files behind: %v, %v", entries, err)
+	}
+
+	share := t.TempDir()
+	write(t, filepath.Join(share, "real.txt"), "real")
+	startPeer(t, addr, "2-honest", shareDir(t, share))
+	if err := Get(ctx, addr, sum("real"), filepath.Join(dir, "out")); err != nil {
+		t.Errorf("did not fall back to the honest peer: %v", err)
+	}
+}
