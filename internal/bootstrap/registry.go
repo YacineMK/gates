@@ -25,6 +25,9 @@ func (r *Registry) Register(ctx context.Context, req *pb.RegisterRequest) (*pb.R
 	if req.GetNodeId() == "" || req.GetAddress() == "" {
 		return nil, status.Error(codes.InvalidArgument, "node_id and address are required")
 	}
+	if len(req.GetNodeId()) > 128 || len(req.GetAddress()) > 253 {
+		return nil, status.Error(codes.InvalidArgument, "node_id or address is too long")
+	}
 	if port, err := strconv.ParseUint(req.GetPort(), 10, 16); err != nil || port == 0 {
 		return nil, status.Error(codes.InvalidArgument, "port must be a number between 1 and 65535")
 	}
