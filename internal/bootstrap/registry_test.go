@@ -39,7 +39,7 @@ func startServer(t *testing.T, path string) (pb.RegisterServiceClient, func()) {
 	return pb.NewRegisterServiceClient(cc), func() {
 		cc.Close()
 		srv.Stop()
-		db.CloseDB(conn)
+		conn.Close()
 	}
 }
 

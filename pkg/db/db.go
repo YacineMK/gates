@@ -42,10 +42,3 @@ func ConnectToDB(ctx context.Context, path string) (*sql.DB, error) {
 	}
 	return db, nil
 }
-
-func CloseDB(db *sql.DB) error {
-	if db != nil {
-		return db.Close()
-	}
-	return nil
-}

@@ -34,7 +34,7 @@ func run(addr, dbPath string) error {
 	if err != nil {
 		return err
 	}
-	defer db.CloseDB(conn)
+	defer conn.Close()
 	log.Printf("connected to database %s", dbPath)
 
 	lis, err := net.Listen("tcp", addr)
