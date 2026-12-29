@@ -115,4 +115,12 @@ func TestExpiredNodes(t *testing.T) {
 	if err != nil || len(resp.GetNodes()) != 0 {
 		t.Errorf("GetNodes = %v, %v, want no nodes", resp, err)
 	}
+
+	if _, err := r.Register(ctx, &pb.RegisterRequest{NodeId: "new", Address: "10.0.0.2", Port: "9000"}); err != nil {
+		t.Fatal(err)
+	}
+	var count int
+	if err := conn.QueryRow(`SELECT COUNT(*) FROM nodes`).Scan(&count); err != nil || count != 1 {
+		t.Errorf("%d rows left, err %v, want only the new node", count, err)
+	}
 }

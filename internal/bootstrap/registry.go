@@ -37,6 +37,9 @@ func (r *Registry) Register(ctx context.Context, req *pb.RegisterRequest) (*pb.R
 		return nil, status.Error(codes.InvalidArgument, "port must be a number between 1 and 65535")
 	}
 
+	if _, err := r.db.ExecContext(ctx, `DELETE FROM nodes WHERE last_seen <= ?`, time.Now().Add(-nodeTTL).Unix()); err != nil {
+		return nil, internalError("delete expired nodes", err)
+	}
 	_, err = r.db.ExecContext(ctx, `
 		INSERT INTO nodes (node_id, address, port, last_seen) VALUES (?, ?, ?, ?)
 		ON CONFLICT(address, port) DO UPDATE SET node_id = excluded.node_id, last_seen = excluded.last_seen`,
