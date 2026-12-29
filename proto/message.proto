@@ -5,7 +5,7 @@ package gates;
 option go_package = "github.com/YacineMK/gates/proto";
 
 service RegisterService {
-  // Register adds a node, or updates its address if node_id already exists.
+  // Register adds the node at address:port. node_id is a display name, not an identity.
   rpc Register(RegisterRequest) returns (RegisterResponse);
   // GetNodes returns every registered node.
   rpc GetNodes(GetNodesRequest) returns (GetNodesResponse);

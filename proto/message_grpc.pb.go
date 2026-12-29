@@ -27,7 +27,7 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type RegisterServiceClient interface {
-	// Register adds a node, or updates its address if node_id already exists.
+	// Register adds the node at address:port. node_id is a display name, not an identity.
 	Register(ctx context.Context, in *RegisterRequest, opts ...grpc.CallOption) (*RegisterResponse, error)
 	// GetNodes returns every registered node.
 	GetNodes(ctx context.Context, in *GetNodesRequest, opts ...grpc.CallOption) (*GetNodesResponse, error)
@@ -65,7 +65,7 @@ func (c *registerServiceClient) GetNodes(ctx context.Context, in *GetNodesReques
 // All implementations must embed UnimplementedRegisterServiceServer
 // for forward compatibility.
 type RegisterServiceServer interface {
-	// Register adds a node, or updates its address if node_id already exists.
+	// Register adds the node at address:port. node_id is a display name, not an identity.
 	Register(context.Context, *RegisterRequest) (*RegisterResponse, error)
 	// GetNodes returns every registered node.
 	GetNodes(context.Context, *GetNodesRequest) (*GetNodesResponse, error)
