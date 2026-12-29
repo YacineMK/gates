@@ -21,13 +21,12 @@ import (
 	pb "github.com/YacineMK/gates/proto"
 )
 
-// Server shares the files directly inside one directory.
 type Server struct {
 	pb.UnimplementedFileServiceServer
 	root *os.Root
 
 	mu    sync.Mutex
-	files map[string]file // by name, replaced as a whole by Scan
+	files map[string]file
 }
 
 type file struct {
@@ -50,8 +49,6 @@ func (s *Server) snapshot() map[string]file {
 	return s.files
 }
 
-// Scan refreshes the shared files, hashing only new or changed ones.
-// Subdirectories, symlinks and dotfiles are not shared.
 func (s *Server) Scan() error {
 	entries, err := fs.ReadDir(s.root.FS(), ".")
 	if err != nil {
@@ -125,7 +122,7 @@ func (s *Server) send(name string, stream grpc.ServerStreamingServer[pb.Chunk]) 
 	}
 	defer f.Close()
 	for {
-		buf := make([]byte, 64<<10) // gRPC may still read a sent buffer, so do not reuse it
+		buf := make([]byte, 64<<10)
 		n, err := f.Read(buf)
 		if n > 0 {
 			if err := stream.Send(&pb.Chunk{Data: buf[:n]}); err != nil {

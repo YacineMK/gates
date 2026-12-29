@@ -17,7 +17,6 @@ import (
 	pb "github.com/YacineMK/gates/proto"
 )
 
-// startServer runs a real gRPC server backed by the SQLite file at path.
 func startServer(t *testing.T, path string) (pb.RegisterServiceClient, func()) {
 	t.Helper()
 	conn, err := db.ConnectToDB(context.Background(), path)
@@ -51,8 +50,8 @@ func TestRegisterAndGetNodes(t *testing.T) {
 	for _, req := range []*pb.RegisterRequest{
 		{NodeId: "a", Address: "10.0.0.1", Port: "9000"},
 		{NodeId: "b", Address: "10.0.0.2", Port: "09001"},
-		{NodeId: "c", Address: "10.0.0.1", Port: "9000"}, // same address: renamed
-		{NodeId: "b", Address: "10.0.0.3", Port: "9002"}, // same id: must not replace b
+		{NodeId: "c", Address: "10.0.0.1", Port: "9000"},
+		{NodeId: "b", Address: "10.0.0.3", Port: "9002"},
 	} {
 		resp, err := client.Register(ctx, req)
 		if err != nil || !resp.GetSuccess() {
@@ -61,7 +60,6 @@ func TestRegisterAndGetNodes(t *testing.T) {
 	}
 	stop()
 
-	// Restart on the same file: nodes must have been persisted.
 	client, stop = startServer(t, path)
 	defer stop()
 	resp, err := client.GetNodes(ctx, &pb.GetNodesRequest{})

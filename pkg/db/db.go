@@ -19,8 +19,6 @@ CREATE TABLE IF NOT EXISTS nodes (
 	PRIMARY KEY (address, port)
 )`
 
-// ConnectToDB opens the SQLite file at path, creating it (and its directory)
-// if needed, verifies the connection and ensures the schema exists.
 func ConnectToDB(ctx context.Context, path string) (*sql.DB, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, fmt.Errorf("create db directory: %w", err)
@@ -29,7 +27,6 @@ func ConnectToDB(ctx context.Context, path string) (*sql.DB, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open db: %w", err)
 	}
-	// SQLite allows one writer at a time; a single connection avoids SQLITE_BUSY.
 	db.SetMaxOpenConns(1)
 
 	if err := db.PingContext(ctx); err != nil {

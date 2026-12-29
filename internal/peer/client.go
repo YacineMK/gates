@@ -25,12 +25,10 @@ import (
 
 const callTimeout = 5 * time.Second
 
-// dial treats addr as a plain host:port, never as a gRPC target URL.
 func dial(addr string) (*grpc.ClientConn, error) {
 	return grpc.NewClient("passthrough:///"+addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 }
 
-// Register announces this peer to the bootstrap server.
 func Register(ctx context.Context, bootstrap string, req *pb.RegisterRequest) error {
 	conn, err := dial(bootstrap)
 	if err != nil {
@@ -55,13 +53,11 @@ func getNodes(ctx context.Context, bootstrap string) ([]*pb.Node, error) {
 	return resp.GetNodes(), err
 }
 
-// List prints the files of every live peer to w, skipping peers that fail.
 func List(ctx context.Context, bootstrap string, w io.Writer) error {
 	nodes, err := getNodes(ctx, bootstrap)
 	if err != nil {
 		return err
 	}
-	// shortcut: peers are asked one by one, ask in parallel when many are slow.
 	for _, n := range nodes {
 		if err := listNode(ctx, n, w); err != nil {
 			log.Printf("list %q: %v", n.GetNodeId(), err)
@@ -93,7 +89,6 @@ func listNode(ctx context.Context, n *pb.Node, w io.Writer) error {
 		if !validHash(f.GetSha256()) {
 			return errors.New("peer sent an invalid hash")
 		}
-		// %q keeps names from other peers from sending terminal escape codes.
 		if _, err := fmt.Fprintf(w, "%s  %12d  %q  %q\n", f.GetSha256(), f.GetSize(), f.GetName(), n.GetNodeId()); err != nil {
 			return err
 		}
@@ -105,7 +100,6 @@ func validHash(s string) bool {
 	return err == nil && len(b) == sha256.Size
 }
 
-// Get downloads the file with this hash to out from the first peer that has it.
 func Get(ctx context.Context, bootstrap, hash, out string) error {
 	hash = strings.ToLower(hash)
 	if !validHash(hash) {
@@ -145,16 +139,14 @@ func getFrom(ctx context.Context, n *pb.Node, hash, out string) error {
 		return err
 	}
 
-	// A dotfile, so a peer sharing this directory does not share it half done.
 	tmp, err := os.CreateTemp(filepath.Dir(out), ".gates-*")
 	if err != nil {
 		return err
 	}
-	defer os.Remove(tmp.Name()) // fails harmlessly after the rename
+	defer os.Remove(tmp.Name())
 	defer tmp.Close()
 	h := sha256.New()
 	w := io.MultiWriter(tmp, h)
-	// shortcut: size is not limited, so a bad peer can fill the disk until Ctrl+C.
 	for {
 		chunk, err := stream.Recv()
 		if err == io.EOF {

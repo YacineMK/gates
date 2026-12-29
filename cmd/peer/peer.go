@@ -19,7 +19,6 @@ import (
 	pb "github.com/YacineMK/gates/proto"
 )
 
-// refreshInterval must stay well below the one minute a node stays listed.
 const refreshInterval = 20 * time.Second
 
 const usage = `usage: peer [flags] <command>
@@ -93,7 +92,6 @@ func share(ctx context.Context, bootstrap, addr, id, dir string) error {
 	return server.Serve(ctx, srv, lis)
 }
 
-// every runs f now and then every refreshInterval until ctx is done.
 func every(ctx context.Context, name string, f func() error) {
 	for {
 		if err := f(); err != nil && ctx.Err() == nil {
