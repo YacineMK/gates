@@ -26,6 +26,7 @@ const usage = `usage: peer [flags] <command>
 
 commands:
   share <dir>          share the files in a directory
+  list                 list files shared by all peers
 
 flags:
 `
@@ -48,6 +49,8 @@ func main() {
 	switch args := flag.Args(); {
 	case len(args) == 2 && args[0] == "share":
 		err = share(ctx, *bootstrap, *addr, *id, args[1])
+	case len(args) == 1 && args[0] == "list":
+		err = peer.List(ctx, *bootstrap, os.Stdout)
 	default:
 		flag.Usage()
 		os.Exit(2)
