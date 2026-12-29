@@ -1,6 +1,7 @@
 package peer
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -12,7 +13,10 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"google.golang.org/grpc"
@@ -86,24 +90,30 @@ func listNode(ctx context.Context, n *pb.Node, w io.Writer) error {
 		if err != nil {
 			return err
 		}
-		if !validHash(f.GetSha256()) {
-			return errors.New("peer sent an invalid hash")
+		if !validID(f.GetId()) {
+			return errors.New("peer sent an invalid id")
 		}
-		if _, err := fmt.Fprintf(w, "%s  %12d  %q  %q\n", f.GetSha256(), f.GetSize(), f.GetName(), n.GetNodeId()); err != nil {
+		if _, err := fmt.Fprintf(w, "%s  %12d  %q  %q\n", f.GetId(), f.GetSize(), f.GetName(), n.GetNodeId()); err != nil {
 			return err
 		}
 	}
 }
 
-func validHash(s string) bool {
+func validID(s string) bool {
 	b, err := hex.DecodeString(s)
 	return err == nil && len(b) == sha256.Size
 }
 
-func Get(ctx context.Context, bootstrap, hash, out string) error {
-	hash = strings.ToLower(hash)
-	if !validHash(hash) {
-		return errors.New("not a SHA-256 hash, copy one from the list command")
+type source struct {
+	name   string
+	conn   *grpc.ClientConn
+	client pb.FileServiceClient
+}
+
+func Get(ctx context.Context, bootstrap, id, out string) error {
+	id = strings.ToLower(id)
+	if !validID(id) {
+		return errors.New("not a file id, copy one from the list command")
 	}
 	if _, err := os.Lstat(out); !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("%s: already exists or cannot be checked", out)
@@ -112,59 +122,156 @@ func Get(ctx context.Context, bootstrap, hash, out string) error {
 	if err != nil {
 		return err
 	}
-	for _, n := range nodes {
-		err := getFrom(ctx, n, hash, out)
-		if err == nil || ctx.Err() != nil {
-			return err
-		}
-		if status.Code(err) != codes.NotFound {
-			log.Printf("get from %q: %v", n.GetNodeId(), err)
-		}
+	sources, pieces := findSources(ctx, nodes, id)
+	if len(sources) == 0 {
+		return errors.New("no live peer has this file")
 	}
-	return errors.New("no live peer could send this file")
-}
+	defer func() {
+		for _, s := range sources {
+			s.conn.Close()
+		}
+	}()
 
-func getFrom(ctx context.Context, n *pb.Node, hash, out string) error {
-	conn, err := dial(net.JoinHostPort(n.GetAddress(), n.GetPort()))
+	part := filepath.Join(filepath.Dir(out), ".gates-"+id+".part")
+	f, err := os.OpenFile(part, os.O_RDWR|os.O_CREATE, 0o644)
 	if err != nil {
 		return err
 	}
-	defer conn.Close()
+	defer f.Close()
+	if err := download(ctx, sources, id, pieces, f); err != nil {
+		return fmt.Errorf("download stopped, run the same command to continue: %w", err)
+	}
+	if err := f.Truncate(pieces.GetSize()); err != nil {
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	return os.Rename(part, out)
+}
+
+func findSources(ctx context.Context, nodes []*pb.Node, id string) (sources []*source, pieces *pb.GetPiecesResponse) {
+	ctx, cancel := context.WithTimeout(ctx, callTimeout)
+	defer cancel()
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	for _, n := range nodes {
+		wg.Go(func() {
+			conn, err := dial(net.JoinHostPort(n.GetAddress(), n.GetPort()))
+			if err != nil {
+				log.Printf("skip %q: %v", n.GetNodeId(), err)
+				return
+			}
+			client := pb.NewFileServiceClient(conn)
+			resp, err := client.GetPieces(ctx, &pb.GetPiecesRequest{Id: id})
+			if err == nil && !validPieces(resp.GetSize(), resp.GetHashes(), id) {
+				err = errors.New("peer sent an invalid piece list")
+			}
+			if err != nil {
+				conn.Close()
+				if status.Code(err) != codes.NotFound {
+					log.Printf("skip %q: %v", n.GetNodeId(), err)
+				}
+				return
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			sources = append(sources, &source{n.GetNodeId(), conn, client})
+			pieces = resp
+		})
+	}
+	wg.Wait()
+	return sources, pieces
+}
+
+func download(ctx context.Context, sources []*source, id string, pieces *pb.GetPiecesResponse, f *os.File) error {
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	sources = slices.Clone(sources)
+	var mu sync.Mutex
+	pick := func(piece int64) *source {
+		mu.Lock()
+		defer mu.Unlock()
+		if len(sources) == 0 {
+			return nil
+		}
+		return sources[piece%int64(len(sources))]
+	}
+	drop := func(s *source, err error) {
+		mu.Lock()
+		defer mu.Unlock()
+		if i := slices.Index(sources, s); i >= 0 {
+			log.Printf("drop %q: %v", s.name, err)
+			sources = slices.Delete(sources, i, i+1)
+		}
+	}
+	get := func(piece int64) error {
+		offset := piece * pieceSize
+		size := min(pieceSize, pieces.GetSize()-offset)
+		hash := pieces.GetHashes()[piece*sha256.Size:][:sha256.Size]
+		for ctx.Err() == nil {
+			s := pick(piece)
+			if s == nil {
+				return errors.New("no peer left to download from")
+			}
+			data, err := s.fetch(ctx, id, piece, size, hash)
+			if err == nil {
+				_, err = f.WriteAt(data, offset)
+				return err
+			}
+			if ctx.Err() == nil {
+				drop(s, err)
+			}
+		}
+		return ctx.Err()
+	}
+
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	count := int64(len(pieces.GetHashes()) / sha256.Size)
+	for range 4 {
+		wg.Go(func() {
+			for ctx.Err() == nil {
+				piece := next.Add(1) - 1
+				if piece >= count {
+					return
+				}
+				if err := get(piece); err != nil {
+					cancel(err)
+				}
+			}
+		})
+	}
+	wg.Wait()
+	return context.Cause(ctx)
+}
+
+func (s *source) fetch(ctx context.Context, id string, piece, size int64, hash []byte) ([]byte, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	stalled := time.AfterFunc(callTimeout, cancel)
 	defer stalled.Stop()
-	stream, err := pb.NewFileServiceClient(conn).Download(ctx, &pb.DownloadRequest{Sha256: hash})
+	stream, err := s.client.Download(ctx, &pb.DownloadRequest{Id: id, Piece: piece})
 	if err != nil {
-		return err
+		return nil, err
 	}
-
-	tmp, err := os.CreateTemp(filepath.Dir(out), ".gates-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(tmp.Name())
-	defer tmp.Close()
-	h := sha256.New()
-	w := io.MultiWriter(tmp, h)
+	data := make([]byte, 0, size)
 	for {
 		chunk, err := stream.Recv()
 		if err == io.EOF {
 			break
 		}
 		if err != nil {
-			return err
+			return nil, err
 		}
 		stalled.Reset(callTimeout)
-		if _, err := w.Write(chunk.GetData()); err != nil {
-			return err
+		if int64(len(data)+len(chunk.GetData())) > size {
+			return nil, errors.New("piece is too long")
 		}
+		data = append(data, chunk.GetData()...)
 	}
-	if hex.EncodeToString(h.Sum(nil)) != hash {
-		return errors.New("content does not match the hash")
+	if sum := sha256.Sum256(data); !bytes.Equal(sum[:], hash) {
+		return nil, errors.New("piece does not match its hash")
 	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	return os.Rename(tmp.Name(), out)
+	return data, nil
 }
