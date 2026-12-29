@@ -28,18 +28,19 @@ func (r *Registry) Register(ctx context.Context, req *pb.RegisterRequest) (*pb.R
 	if len(req.GetNodeId()) > 128 || len(req.GetAddress()) > 253 {
 		return nil, status.Error(codes.InvalidArgument, "node_id or address is too long")
 	}
-	if port, err := strconv.ParseUint(req.GetPort(), 10, 16); err != nil || port == 0 {
+	port, err := strconv.ParseUint(req.GetPort(), 10, 16)
+	if err != nil || port == 0 {
 		return nil, status.Error(codes.InvalidArgument, "port must be a number between 1 and 65535")
 	}
 
-	_, err := r.db.ExecContext(ctx, `
+	_, err = r.db.ExecContext(ctx, `
 		INSERT INTO nodes (node_id, address, port) VALUES (?, ?, ?)
 		ON CONFLICT(node_id) DO UPDATE SET address = excluded.address, port = excluded.port`,
-		req.GetNodeId(), req.GetAddress(), req.GetPort())
+		req.GetNodeId(), req.GetAddress(), strconv.FormatUint(port, 10))
 	if err != nil {
 		return nil, internalError("register node", err)
 	}
-	log.Printf("registered node %q at %q port %s", req.GetNodeId(), req.GetAddress(), req.GetPort())
+	log.Printf("registered node %q at %q port %d", req.GetNodeId(), req.GetAddress(), port)
 	return &pb.RegisterResponse{Success: true, Message: "node registered"}, nil
 }
 
