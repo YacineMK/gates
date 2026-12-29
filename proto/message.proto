@@ -5,9 +5,7 @@ package gates;
 option go_package = "github.com/YacineMK/gates/proto";
 
 service RegisterService {
-  // Register adds the node at address:port. node_id is a display name, not an identity.
   rpc Register(RegisterRequest) returns (RegisterResponse);
-  // GetNodes returns the nodes that registered in the last minute.
   rpc GetNodes(GetNodesRequest) returns (GetNodesResponse);
 }
 
@@ -35,9 +33,7 @@ message GetNodesResponse {
 }
 
 service FileService {
-  // ListFiles streams the files this peer shares.
   rpc ListFiles(ListFilesRequest) returns (stream File);
-  // Download streams the content of the file with this hash.
   rpc Download(DownloadRequest) returns (stream Chunk);
 }
 
@@ -46,7 +42,6 @@ message ListFilesRequest {}
 message File {
   string name = 1;
   int64 size = 2;
-  // SHA-256 of the content, as lowercase hex.
   string sha256 = 3;
 }
 
