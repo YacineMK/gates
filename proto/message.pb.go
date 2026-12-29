@@ -313,7 +313,7 @@ type File struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	Size          int64                  `protobuf:"varint,2,opt,name=size,proto3" json:"size,omitempty"`
-	Sha256        string                 `protobuf:"bytes,3,opt,name=sha256,proto3" json:"sha256,omitempty"`
+	Id            string                 `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -362,9 +362,9 @@ func (x *File) GetSize() int64 {
 	return 0
 }
 
-func (x *File) GetSha256() string {
+func (x *File) GetId() string {
 	if x != nil {
-		return x.Sha256
+		return x.Id
 	}
 	return ""
 }
@@ -467,7 +467,8 @@ func (x *GetPiecesResponse) GetHashes() []byte {
 
 type DownloadRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Sha256        string                 `protobuf:"bytes,1,opt,name=sha256,proto3" json:"sha256,omitempty"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Piece         int64                  `protobuf:"varint,2,opt,name=piece,proto3" json:"piece,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -502,11 +503,18 @@ func (*DownloadRequest) Descriptor() ([]byte, []int) {
 	return file_proto_message_proto_rawDescGZIP(), []int{9}
 }
 
-func (x *DownloadRequest) GetSha256() string {
+func (x *DownloadRequest) GetId() string {
 	if x != nil {
-		return x.Sha256
+		return x.Id
 	}
 	return ""
+}
+
+func (x *DownloadRequest) GetPiece() int64 {
+	if x != nil {
+		return x.Piece
+	}
+	return 0
 }
 
 type Chunk struct {
@@ -572,18 +580,19 @@ const file_proto_message_proto_rawDesc = "" +
 	"\x0fGetNodesRequest\"5\n" +
 	"\x10GetNodesResponse\x12!\n" +
 	"\x05nodes\x18\x01 \x03(\v2\v.gates.NodeR\x05nodes\"\x12\n" +
-	"\x10ListFilesRequest\"F\n" +
+	"\x10ListFilesRequest\">\n" +
 	"\x04File\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
-	"\x04size\x18\x02 \x01(\x03R\x04size\x12\x16\n" +
-	"\x06sha256\x18\x03 \x01(\tR\x06sha256\"\"\n" +
+	"\x04size\x18\x02 \x01(\x03R\x04size\x12\x0e\n" +
+	"\x02id\x18\x03 \x01(\tR\x02id\"\"\n" +
 	"\x10GetPiecesRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"?\n" +
 	"\x11GetPiecesResponse\x12\x12\n" +
 	"\x04size\x18\x01 \x01(\x03R\x04size\x12\x16\n" +
-	"\x06hashes\x18\x02 \x01(\fR\x06hashes\")\n" +
-	"\x0fDownloadRequest\x12\x16\n" +
-	"\x06sha256\x18\x01 \x01(\tR\x06sha256\"\x1b\n" +
+	"\x06hashes\x18\x02 \x01(\fR\x06hashes\"7\n" +
+	"\x0fDownloadRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
+	"\x05piece\x18\x02 \x01(\x03R\x05piece\"\x1b\n" +
 	"\x05Chunk\x12\x12\n" +
 	"\x04data\x18\x01 \x01(\fR\x04data2\x8b\x01\n" +
 	"\x0fRegisterService\x12;\n" +

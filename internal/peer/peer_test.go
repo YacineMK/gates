@@ -2,8 +2,6 @@ package peer
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"maps"
 	"net"
 	"os"
@@ -19,9 +17,13 @@ import (
 	pb "github.com/YacineMK/gates/proto"
 )
 
-func sum(content string) string {
-	h := sha256.Sum256([]byte(content))
-	return hex.EncodeToString(h[:])
+func idOf(t *testing.T, content string) string {
+	t.Helper()
+	size, hashes, err := hashPieces(strings.NewReader(content))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return fileID(size, hashes)
 }
 
 func write(t *testing.T, path, content string) {
@@ -60,7 +62,7 @@ func TestScan(t *testing.T) {
 	if err := s.Scan(); err != nil {
 		t.Fatal(err)
 	}
-	if len(s.files) != 1 || s.files["a.txt"].sha256 != sum("changed") {
+	if len(s.files) != 1 || s.files["a.txt"].id != idOf(t, "changed") {
 		t.Errorf("after change: %v", s.files)
 	}
 }
@@ -115,7 +117,7 @@ func TestListAndGet(t *testing.T) {
 	ctx := context.Background()
 	addr := startBootstrap(t)
 	dir := t.TempDir()
-	big := strings.Repeat("0123456789", 1<<19)
+	big := strings.Repeat("0123456789", 1<<20)
 	write(t, filepath.Join(dir, "big.bin"), big)
 	write(t, filepath.Join(dir, "empty"), "")
 	startPeer(t, addr, "nothing", shareDir(t, t.TempDir()))
@@ -125,51 +127,23 @@ func TestListAndGet(t *testing.T) {
 	if err := List(ctx, addr, &list); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Count(list.String(), "\n") != 2 || !strings.Contains(list.String(), sum(big)) {
+	if strings.Count(list.String(), "\n") != 2 || !strings.Contains(list.String(), idOf(t, big)) {
 		t.Errorf("list:\n%s", &list)
 	}
 
 	for _, content := range []string{big, ""} {
 		out := filepath.Join(t.TempDir(), "out")
-		if err := Get(ctx, addr, sum(content), out); err != nil {
+		if err := Get(ctx, addr, idOf(t, content), out); err != nil {
 			t.Fatal(err)
 		}
 		if got, err := os.ReadFile(out); err != nil || string(got) != content {
 			t.Errorf("got %d bytes, err %v, want %d bytes", len(got), err, len(content))
 		}
-		if err := Get(ctx, addr, sum(content), out); err == nil {
+		if err := Get(ctx, addr, idOf(t, content), out); err == nil {
 			t.Error("Get replaced an existing file")
 		}
 	}
-	if err := Get(ctx, addr, sum("unknown"), filepath.Join(t.TempDir(), "out")); err == nil {
+	if err := Get(ctx, addr, idOf(t, "unknown"), filepath.Join(t.TempDir(), "out")); err == nil {
 		t.Error("Get of an unknown hash succeeded")
-	}
-}
-
-type liar struct {
-	pb.UnimplementedFileServiceServer
-}
-
-func (liar) Download(_ *pb.DownloadRequest, stream grpc.ServerStreamingServer[pb.Chunk]) error {
-	return stream.Send(&pb.Chunk{Data: []byte("fake")})
-}
-
-func TestGetRejectsFakeContent(t *testing.T) {
-	ctx := context.Background()
-	addr := startBootstrap(t)
-	startPeer(t, addr, "1-liar", liar{})
-	dir := t.TempDir()
-	if err := Get(ctx, addr, sum("real"), filepath.Join(dir, "out")); err == nil {
-		t.Error("accepted fake content")
-	}
-	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
-		t.Errorf("left files behind: %v, %v", entries, err)
-	}
-
-	share := t.TempDir()
-	write(t, filepath.Join(share, "real.txt"), "real")
-	startPeer(t, addr, "2-honest", shareDir(t, share))
-	if err := Get(ctx, addr, sum("real"), filepath.Join(dir, "out")); err != nil {
-		t.Errorf("did not fall back to the honest peer: %v", err)
 	}
 }

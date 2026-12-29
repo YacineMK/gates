@@ -1,8 +1,9 @@
 package peer
 
 import (
+	"context"
 	"crypto/sha256"
-	"encoding/hex"
+	"errors"
 	"io"
 	"io/fs"
 	"log"
@@ -32,7 +33,8 @@ type Server struct {
 type file struct {
 	size    int64
 	modTime time.Time
-	sha256  string
+	id      string
+	hashes  []byte
 }
 
 func NewServer(dir string) (*Server, error) {
@@ -65,13 +67,18 @@ func (s *Server) Scan() error {
 			log.Printf("skip %q: %v", name, err)
 			continue
 		}
+		if info.Size() > maxFileSize {
+			log.Printf("skip %q: larger than 500 GB", name)
+			continue
+		}
 		f, ok := old[name]
 		if !ok || f.size != info.Size() || !f.modTime.Equal(info.ModTime()) {
 			f = file{size: info.Size(), modTime: info.ModTime()}
-			if f.sha256, err = s.hash(name); err != nil {
+			if f.hashes, err = s.hash(name, f.size); err != nil {
 				log.Printf("skip %q: %v", name, err)
 				continue
 			}
+			f.id = fileID(f.size, f.hashes)
 		}
 		files[name] = f
 	}
@@ -81,49 +88,65 @@ func (s *Server) Scan() error {
 	return nil
 }
 
-func (s *Server) hash(name string) (string, error) {
+func (s *Server) hash(name string, want int64) ([]byte, error) {
 	f, err := s.root.Open(name)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	defer f.Close()
-	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
-		return "", err
+	size, hashes, err := hashPieces(f)
+	if err == nil && size != want {
+		err = errors.New("changed while hashing")
 	}
-	return hex.EncodeToString(h.Sum(nil)), nil
+	return hashes, err
 }
 
 func (s *Server) ListFiles(_ *pb.ListFilesRequest, stream grpc.ServerStreamingServer[pb.File]) error {
 	files := s.snapshot()
 	for _, name := range slices.Sorted(maps.Keys(files)) {
 		f := files[name]
-		if err := stream.Send(&pb.File{Name: name, Size: f.size, Sha256: f.sha256}); err != nil {
+		if err := stream.Send(&pb.File{Name: name, Size: f.size, Id: f.id}); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (s *Server) Download(req *pb.DownloadRequest, stream grpc.ServerStreamingServer[pb.Chunk]) error {
+func (s *Server) find(id string) (string, file, error) {
 	for name, f := range s.snapshot() {
-		if f.sha256 == req.GetSha256() {
-			return s.send(name, stream)
+		if f.id == id {
+			return name, f, nil
 		}
 	}
-	return status.Error(codes.NotFound, "file not found")
+	return "", file{}, status.Error(codes.NotFound, "file not found")
 }
 
-func (s *Server) send(name string, stream grpc.ServerStreamingServer[pb.Chunk]) error {
+func (s *Server) GetPieces(_ context.Context, req *pb.GetPiecesRequest) (*pb.GetPiecesResponse, error) {
+	_, f, err := s.find(req.GetId())
+	if err != nil {
+		return nil, err
+	}
+	return &pb.GetPiecesResponse{Size: f.size, Hashes: f.hashes}, nil
+}
+
+func (s *Server) Download(req *pb.DownloadRequest, stream grpc.ServerStreamingServer[pb.Chunk]) error {
+	name, info, err := s.find(req.GetId())
+	if err != nil {
+		return err
+	}
+	if req.GetPiece() < 0 || req.GetPiece() >= int64(len(info.hashes)/sha256.Size) {
+		return status.Error(codes.InvalidArgument, "no such piece")
+	}
 	f, err := s.root.Open(name)
 	if err != nil {
 		log.Printf("open %q: %v", name, err)
 		return status.Error(codes.NotFound, "file not found")
 	}
 	defer f.Close()
+	r := io.NewSectionReader(f, req.GetPiece()*pieceSize, pieceSize)
 	for {
 		buf := make([]byte, 64<<10)
-		n, err := f.Read(buf)
+		n, err := r.Read(buf)
 		if n > 0 {
 			if err := stream.Send(&pb.Chunk{Data: buf[:n]}); err != nil {
 				return err
