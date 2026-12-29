@@ -36,7 +36,7 @@ fmt: ## Format Go code
 vet: ## Run go vet
 	go vet ./...
 
-check: vet test race ## Run vet, tests and race tests (use -j3 for parallel)
+check: vet race ## Run vet and race tests
 
 tidy: ## Tidy go.mod and go.sum
 	go mod tidy
