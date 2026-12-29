@@ -37,6 +37,8 @@ message GetNodesResponse {
 service FileService {
   // ListFiles streams the files this peer shares.
   rpc ListFiles(ListFilesRequest) returns (stream File);
+  // Download streams the content of the file with this hash.
+  rpc Download(DownloadRequest) returns (stream Chunk);
 }
 
 message ListFilesRequest {}
@@ -46,4 +48,12 @@ message File {
   int64 size = 2;
   // SHA-256 of the content, as lowercase hex.
   string sha256 = 3;
+}
+
+message DownloadRequest {
+  string sha256 = 1;
+}
+
+message Chunk {
+  bytes data = 1;
 }
