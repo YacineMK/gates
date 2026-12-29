@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"log"
 	"strconv"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -34,9 +35,9 @@ func (r *Registry) Register(ctx context.Context, req *pb.RegisterRequest) (*pb.R
 	}
 
 	_, err = r.db.ExecContext(ctx, `
-		INSERT INTO nodes (node_id, address, port) VALUES (?, ?, ?)
-		ON CONFLICT(address, port) DO UPDATE SET node_id = excluded.node_id`,
-		req.GetNodeId(), req.GetAddress(), strconv.FormatUint(port, 10))
+		INSERT INTO nodes (node_id, address, port, last_seen) VALUES (?, ?, ?, ?)
+		ON CONFLICT(address, port) DO UPDATE SET node_id = excluded.node_id, last_seen = excluded.last_seen`,
+		req.GetNodeId(), req.GetAddress(), strconv.FormatUint(port, 10), time.Now().Unix())
 	if err != nil {
 		return nil, internalError("register node", err)
 	}
