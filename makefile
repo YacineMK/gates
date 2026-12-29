@@ -18,8 +18,8 @@ proto: tools ## Regenerate Go code from proto/message.proto
 		--go-grpc_out=. --go-grpc_opt=paths=source_relative \
 		proto/message.proto
 
-build: ## Build the server to ./bin/bootstrap
-	go build -o bin/bootstrap ./cmd/bootstrap
+build: ## Build bootstrap and peer to ./bin
+	go build -o bin/ ./cmd/...
 
 run: ## Run the server (override with ADDR=... DB=...)
 	go run ./cmd/bootstrap -addr "$(ADDR)" -db "$(DB)"
