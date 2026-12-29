@@ -6,15 +6,22 @@ import (
 	"io"
 	"io/fs"
 	"log"
+	"maps"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"google.golang.org/grpc"
+
+	pb "github.com/YacineMK/gates/proto"
 )
 
 // Server shares the files directly inside one directory.
 type Server struct {
+	pb.UnimplementedFileServiceServer
 	root *os.Root
 
 	mu    sync.Mutex
@@ -86,4 +93,15 @@ func (s *Server) hash(name string) (string, error) {
 		return "", err
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+func (s *Server) ListFiles(_ *pb.ListFilesRequest, stream grpc.ServerStreamingServer[pb.File]) error {
+	files := s.snapshot()
+	for _, name := range slices.Sorted(maps.Keys(files)) {
+		f := files[name]
+		if err := stream.Send(&pb.File{Name: name, Size: f.size, Sha256: f.sha256}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
