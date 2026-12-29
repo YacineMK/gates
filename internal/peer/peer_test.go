@@ -2,6 +2,7 @@ package peer
 
 import (
 	"context"
+	"log"
 	"maps"
 	"net"
 	"os"
@@ -296,4 +297,17 @@ func getDespite(t *testing.T, bad func(*Server) pb.FileServiceServer) {
 func TestGetDropsSlowPeer(t *testing.T) {
 	setTimeout(t, &pieceTimeout)
 	getDespite(t, func(s *Server) pb.FileServiceServer { return dripping{s} })
+}
+
+func TestGetDropsSilentPeer(t *testing.T) {
+	setTimeout(t, &callTimeout)
+	var logs strings.Builder
+	log.SetOutput(&logs)
+	defer log.SetOutput(os.Stderr)
+	getDespite(t, func(s *Server) pb.FileServiceServer {
+		return hooked{s, func(ctx context.Context) { <-ctx.Done() }}
+	})
+	if !strings.Contains(logs.String(), "peer stopped sending") {
+		t.Errorf("log does not name the reason:\n%s", &logs)
+	}
 }

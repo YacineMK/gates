@@ -281,6 +281,9 @@ func (s *source) fetch(ctx context.Context, id string, piece, size int64, hash [
 			break
 		}
 		if err != nil {
+			if !stalled.Stop() {
+				err = errors.New("peer stopped sending")
+			}
 			return nil, err
 		}
 		stalled.Reset(callTimeout)
