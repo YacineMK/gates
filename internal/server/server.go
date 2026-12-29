@@ -11,7 +11,6 @@ import (
 
 var stopTimeout = 5 * time.Second
 
-// Serve runs srv until ctx is done, then gives open calls stopTimeout to finish.
 func Serve(ctx context.Context, srv *grpc.Server, lis net.Listener) error {
 	go func() {
 		<-ctx.Done()

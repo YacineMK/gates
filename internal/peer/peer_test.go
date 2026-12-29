@@ -65,7 +65,6 @@ func TestScan(t *testing.T) {
 	}
 }
 
-// serve runs a gRPC server for the test and returns its host and port.
 func serve(t *testing.T, register func(*grpc.Server)) (host, port string) {
 	t.Helper()
 	lis, err := net.Listen("tcp", "127.0.0.1:0")
@@ -116,7 +115,7 @@ func TestListAndGet(t *testing.T) {
 	ctx := context.Background()
 	addr := startBootstrap(t)
 	dir := t.TempDir()
-	big := strings.Repeat("0123456789", 1<<19) // 5 MB: more than one gRPC message can hold
+	big := strings.Repeat("0123456789", 1<<19)
 	write(t, filepath.Join(dir, "big.bin"), big)
 	write(t, filepath.Join(dir, "empty"), "")
 	startPeer(t, addr, "nothing", shareDir(t, t.TempDir()))
@@ -158,7 +157,7 @@ func (liar) Download(_ *pb.DownloadRequest, stream grpc.ServerStreamingServer[pb
 func TestGetRejectsFakeContent(t *testing.T) {
 	ctx := context.Background()
 	addr := startBootstrap(t)
-	startPeer(t, addr, "1-liar", liar{}) // listed first
+	startPeer(t, addr, "1-liar", liar{})
 	dir := t.TempDir()
 	if err := Get(ctx, addr, sum("real"), filepath.Join(dir, "out")); err == nil {
 		t.Error("accepted fake content")

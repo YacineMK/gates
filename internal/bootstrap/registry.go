@@ -13,7 +13,6 @@ import (
 	pb "github.com/YacineMK/gates/proto"
 )
 
-// nodeTTL is how long a node stays listed after its last Register call.
 const nodeTTL = 60 * time.Second
 
 type Registry struct {
@@ -52,7 +51,6 @@ func (r *Registry) Register(ctx context.Context, req *pb.RegisterRequest) (*pb.R
 }
 
 func (r *Registry) GetNodes(ctx context.Context, _ *pb.GetNodesRequest) (*pb.GetNodesResponse, error) {
-	// shortcut: 10000 nodes always fit the 4 MB gRPC limit, add paging beyond that.
 	rows, err := r.db.QueryContext(ctx, `SELECT node_id, address, port FROM nodes WHERE last_seen > ? ORDER BY node_id LIMIT 10000`,
 		time.Now().Add(-nodeTTL).Unix())
 	if err != nil {
