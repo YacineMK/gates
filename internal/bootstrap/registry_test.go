@@ -96,3 +96,23 @@ func TestRegisterRejectsInvalid(t *testing.T) {
 		}
 	}
 }
+
+func TestExpiredNodes(t *testing.T) {
+	ctx := context.Background()
+	conn, err := db.ConnectToDB(ctx, filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	r := NewRegistry(conn)
+	if _, err := r.Register(ctx, &pb.RegisterRequest{NodeId: "old", Address: "10.0.0.1", Port: "9000"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(`UPDATE nodes SET last_seen = last_seen - 61`); err != nil {
+		t.Fatal(err)
+	}
+	resp, err := r.GetNodes(ctx, &pb.GetNodesRequest{})
+	if err != nil || len(resp.GetNodes()) != 0 {
+		t.Errorf("GetNodes = %v, %v, want no nodes", resp, err)
+	}
+}
