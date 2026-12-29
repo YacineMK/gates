@@ -230,3 +230,29 @@ func TestGetResumes(t *testing.T) {
 		t.Errorf("%d of the 2 expected pieces were not downloaded", left)
 	}
 }
+
+type hooked struct {
+	*Server
+	before func(context.Context)
+}
+
+func (h hooked) Download(req *pb.DownloadRequest, stream grpc.ServerStreamingServer[pb.Chunk]) error {
+	h.before(stream.Context())
+	return h.Server.Download(req, stream)
+}
+
+func TestGetKeepsFileCreatedMeanwhile(t *testing.T) {
+	addr := startBootstrap(t)
+	share := t.TempDir()
+	write(t, filepath.Join(share, "file"), "shared")
+	out := filepath.Join(t.TempDir(), "out")
+	startPeer(t, addr, "peer", hooked{shareDir(t, share), func(context.Context) {
+		os.WriteFile(out, []byte("mine"), 0o644)
+	}})
+	if err := Get(context.Background(), addr, idOf(t, "shared"), out); err == nil {
+		t.Error("Get reported success")
+	}
+	if got, err := os.ReadFile(out); err != nil || string(got) != "mine" {
+		t.Errorf("file is now %q, %v", got, err)
+	}
+}
