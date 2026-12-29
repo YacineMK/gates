@@ -34,6 +34,7 @@ message GetNodesResponse {
 
 service FileService {
   rpc ListFiles(ListFilesRequest) returns (stream File);
+  rpc GetPieces(GetPiecesRequest) returns (GetPiecesResponse);
   rpc Download(DownloadRequest) returns (stream Chunk);
 }
 
@@ -43,6 +44,15 @@ message File {
   string name = 1;
   int64 size = 2;
   string sha256 = 3;
+}
+
+message GetPiecesRequest {
+  string id = 1;
+}
+
+message GetPiecesResponse {
+  int64 size = 1;
+  bytes hashes = 2;
 }
 
 message DownloadRequest {
