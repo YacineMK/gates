@@ -273,6 +273,103 @@ func (x *GetNodesResponse) GetNodes() []*Node {
 	return nil
 }
 
+type ListFilesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListFilesRequest) Reset() {
+	*x = ListFilesRequest{}
+	mi := &file_proto_message_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListFilesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListFilesRequest) ProtoMessage() {}
+
+func (x *ListFilesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_message_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListFilesRequest.ProtoReflect.Descriptor instead.
+func (*ListFilesRequest) Descriptor() ([]byte, []int) {
+	return file_proto_message_proto_rawDescGZIP(), []int{5}
+}
+
+type File struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Size  int64                  `protobuf:"varint,2,opt,name=size,proto3" json:"size,omitempty"`
+	// SHA-256 of the content, as lowercase hex.
+	Sha256        string `protobuf:"bytes,3,opt,name=sha256,proto3" json:"sha256,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *File) Reset() {
+	*x = File{}
+	mi := &file_proto_message_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *File) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*File) ProtoMessage() {}
+
+func (x *File) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_message_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use File.ProtoReflect.Descriptor instead.
+func (*File) Descriptor() ([]byte, []int) {
+	return file_proto_message_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *File) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *File) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *File) GetSha256() string {
+	if x != nil {
+		return x.Sha256
+	}
+	return ""
+}
+
 var File_proto_message_proto protoreflect.FileDescriptor
 
 const file_proto_message_proto_rawDesc = "" +
@@ -291,10 +388,17 @@ const file_proto_message_proto_rawDesc = "" +
 	"\x04port\x18\x03 \x01(\tR\x04port\"\x11\n" +
 	"\x0fGetNodesRequest\"5\n" +
 	"\x10GetNodesResponse\x12!\n" +
-	"\x05nodes\x18\x01 \x03(\v2\v.gates.NodeR\x05nodes2\x8b\x01\n" +
+	"\x05nodes\x18\x01 \x03(\v2\v.gates.NodeR\x05nodes\"\x12\n" +
+	"\x10ListFilesRequest\"F\n" +
+	"\x04File\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
+	"\x04size\x18\x02 \x01(\x03R\x04size\x12\x16\n" +
+	"\x06sha256\x18\x03 \x01(\tR\x06sha2562\x8b\x01\n" +
 	"\x0fRegisterService\x12;\n" +
 	"\bRegister\x12\x16.gates.RegisterRequest\x1a\x17.gates.RegisterResponse\x12;\n" +
-	"\bGetNodes\x12\x16.gates.GetNodesRequest\x1a\x17.gates.GetNodesResponseB!Z\x1fgithub.com/YacineMK/gates/protob\x06proto3"
+	"\bGetNodes\x12\x16.gates.GetNodesRequest\x1a\x17.gates.GetNodesResponse2B\n" +
+	"\vFileService\x123\n" +
+	"\tListFiles\x12\x17.gates.ListFilesRequest\x1a\v.gates.File0\x01B!Z\x1fgithub.com/YacineMK/gates/protob\x06proto3"
 
 var (
 	file_proto_message_proto_rawDescOnce sync.Once
@@ -308,22 +412,26 @@ func file_proto_message_proto_rawDescGZIP() []byte {
 	return file_proto_message_proto_rawDescData
 }
 
-var file_proto_message_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_proto_message_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_proto_message_proto_goTypes = []any{
 	(*RegisterRequest)(nil),  // 0: gates.RegisterRequest
 	(*RegisterResponse)(nil), // 1: gates.RegisterResponse
 	(*Node)(nil),             // 2: gates.Node
 	(*GetNodesRequest)(nil),  // 3: gates.GetNodesRequest
 	(*GetNodesResponse)(nil), // 4: gates.GetNodesResponse
+	(*ListFilesRequest)(nil), // 5: gates.ListFilesRequest
+	(*File)(nil),             // 6: gates.File
 }
 var file_proto_message_proto_depIdxs = []int32{
 	2, // 0: gates.GetNodesResponse.nodes:type_name -> gates.Node
 	0, // 1: gates.RegisterService.Register:input_type -> gates.RegisterRequest
 	3, // 2: gates.RegisterService.GetNodes:input_type -> gates.GetNodesRequest
-	1, // 3: gates.RegisterService.Register:output_type -> gates.RegisterResponse
-	4, // 4: gates.RegisterService.GetNodes:output_type -> gates.GetNodesResponse
-	3, // [3:5] is the sub-list for method output_type
-	1, // [1:3] is the sub-list for method input_type
+	5, // 3: gates.FileService.ListFiles:input_type -> gates.ListFilesRequest
+	1, // 4: gates.RegisterService.Register:output_type -> gates.RegisterResponse
+	4, // 5: gates.RegisterService.GetNodes:output_type -> gates.GetNodesResponse
+	6, // 6: gates.FileService.ListFiles:output_type -> gates.File
+	4, // [4:7] is the sub-list for method output_type
+	1, // [1:4] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
 	1, // [1:1] is the sub-list for extension extendee
 	0, // [0:1] is the sub-list for field type_name
@@ -340,9 +448,9 @@ func file_proto_message_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_message_proto_rawDesc), len(file_proto_message_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   7,
 			NumExtensions: 0,
-			NumServices:   1,
+			NumServices:   2,
 		},
 		GoTypes:           file_proto_message_proto_goTypes,
 		DependencyIndexes: file_proto_message_proto_depIdxs,

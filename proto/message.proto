@@ -33,3 +33,17 @@ message GetNodesRequest {}
 message GetNodesResponse {
   repeated Node nodes = 1;
 }
+
+service FileService {
+  // ListFiles streams the files this peer shares.
+  rpc ListFiles(ListFilesRequest) returns (stream File);
+}
+
+message ListFilesRequest {}
+
+message File {
+  string name = 1;
+  int64 size = 2;
+  // SHA-256 of the content, as lowercase hex.
+  string sha256 = 3;
+}
