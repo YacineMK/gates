@@ -27,9 +27,7 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type RegisterServiceClient interface {
-	// Register adds the node at address:port. node_id is a display name, not an identity.
 	Register(ctx context.Context, in *RegisterRequest, opts ...grpc.CallOption) (*RegisterResponse, error)
-	// GetNodes returns the nodes that registered in the last minute.
 	GetNodes(ctx context.Context, in *GetNodesRequest, opts ...grpc.CallOption) (*GetNodesResponse, error)
 }
 
@@ -65,9 +63,7 @@ func (c *registerServiceClient) GetNodes(ctx context.Context, in *GetNodesReques
 // All implementations must embed UnimplementedRegisterServiceServer
 // for forward compatibility.
 type RegisterServiceServer interface {
-	// Register adds the node at address:port. node_id is a display name, not an identity.
 	Register(context.Context, *RegisterRequest) (*RegisterResponse, error)
-	// GetNodes returns the nodes that registered in the last minute.
 	GetNodes(context.Context, *GetNodesRequest) (*GetNodesResponse, error)
 	mustEmbedUnimplementedRegisterServiceServer()
 }
@@ -171,9 +167,7 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type FileServiceClient interface {
-	// ListFiles streams the files this peer shares.
 	ListFiles(ctx context.Context, in *ListFilesRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[File], error)
-	// Download streams the content of the file with this hash.
 	Download(ctx context.Context, in *DownloadRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Chunk], error)
 }
 
@@ -227,9 +221,7 @@ type FileService_DownloadClient = grpc.ServerStreamingClient[Chunk]
 // All implementations must embed UnimplementedFileServiceServer
 // for forward compatibility.
 type FileServiceServer interface {
-	// ListFiles streams the files this peer shares.
 	ListFiles(*ListFilesRequest, grpc.ServerStreamingServer[File]) error
-	// Download streams the content of the file with this hash.
 	Download(*DownloadRequest, grpc.ServerStreamingServer[Chunk]) error
 	mustEmbedUnimplementedFileServiceServer()
 }
