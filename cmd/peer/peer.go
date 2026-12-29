@@ -27,6 +27,7 @@ const usage = `usage: peer [flags] <command>
 commands:
   share <dir>          share the files in a directory
   list                 list files shared by all peers
+  get <sha256> <file>  download a file
 
 flags:
 `
@@ -51,6 +52,8 @@ func main() {
 		err = share(ctx, *bootstrap, *addr, *id, args[1])
 	case len(args) == 1 && args[0] == "list":
 		err = peer.List(ctx, *bootstrap, os.Stdout)
+	case len(args) == 3 && args[0] == "get":
+		err = peer.Get(ctx, *bootstrap, args[1], args[2])
 	default:
 		flag.Usage()
 		os.Exit(2)
