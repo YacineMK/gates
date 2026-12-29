@@ -29,7 +29,7 @@ const (
 type RegisterServiceClient interface {
 	// Register adds the node at address:port. node_id is a display name, not an identity.
 	Register(ctx context.Context, in *RegisterRequest, opts ...grpc.CallOption) (*RegisterResponse, error)
-	// GetNodes returns every registered node.
+	// GetNodes returns the nodes that registered in the last minute.
 	GetNodes(ctx context.Context, in *GetNodesRequest, opts ...grpc.CallOption) (*GetNodesResponse, error)
 }
 
@@ -67,7 +67,7 @@ func (c *registerServiceClient) GetNodes(ctx context.Context, in *GetNodesReques
 type RegisterServiceServer interface {
 	// Register adds the node at address:port. node_id is a display name, not an identity.
 	Register(context.Context, *RegisterRequest) (*RegisterResponse, error)
-	// GetNodes returns every registered node.
+	// GetNodes returns the nodes that registered in the last minute.
 	GetNodes(context.Context, *GetNodesRequest) (*GetNodesResponse, error)
 	mustEmbedUnimplementedRegisterServiceServer()
 }
