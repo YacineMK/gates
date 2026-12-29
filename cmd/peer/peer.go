@@ -67,9 +67,6 @@ func share(ctx context.Context, bootstrap, addr, id, dir string) error {
 	if err != nil {
 		return err
 	}
-	if err := files.Scan(); err != nil {
-		return err
-	}
 	lis, err := net.Listen("tcp", addr)
 	if err != nil {
 		return err
