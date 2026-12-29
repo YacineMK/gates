@@ -209,6 +209,12 @@ func download(ctx context.Context, sources []*source, id string, pieces *pb.GetP
 		offset := piece * pieceSize
 		size := min(pieceSize, pieces.GetSize()-offset)
 		hash := pieces.GetHashes()[piece*sha256.Size:][:sha256.Size]
+		old := make([]byte, size)
+		if n, _ := f.ReadAt(old, offset); int64(n) == size {
+			if sum := sha256.Sum256(old); bytes.Equal(sum[:], hash) {
+				return nil
+			}
+		}
 		for ctx.Err() == nil {
 			s := pick(piece)
 			if s == nil {
