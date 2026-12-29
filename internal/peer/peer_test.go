@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -255,4 +256,44 @@ func TestGetKeepsFileCreatedMeanwhile(t *testing.T) {
 	if got, err := os.ReadFile(out); err != nil || string(got) != "mine" {
 		t.Errorf("file is now %q, %v", got, err)
 	}
+}
+
+type dripping struct {
+	*Server
+}
+
+func (dripping) Download(_ *pb.DownloadRequest, stream grpc.ServerStreamingServer[pb.Chunk]) error {
+	for {
+		if err := stream.Send(&pb.Chunk{Data: []byte("x")}); err != nil {
+			return err
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func setTimeout(t *testing.T, timeout *time.Duration) {
+	old := *timeout
+	*timeout = time.Second
+	t.Cleanup(func() { *timeout = old })
+}
+
+func getDespite(t *testing.T, bad func(*Server) pb.FileServiceServer) {
+	t.Helper()
+	addr := startBootstrap(t)
+	share := t.TempDir()
+	content := strings.Repeat("0123456789", 1<<20)
+	write(t, filepath.Join(share, "file"), content)
+	files := shareDir(t, share)
+	startPeer(t, addr, "bad", bad(files))
+	startPeer(t, addr, "good", files)
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	if err := Get(ctx, addr, idOf(t, content), filepath.Join(t.TempDir(), "out")); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestGetDropsSlowPeer(t *testing.T) {
+	setTimeout(t, &pieceTimeout)
+	getDespite(t, func(s *Server) pb.FileServiceServer { return dripping{s} })
 }
