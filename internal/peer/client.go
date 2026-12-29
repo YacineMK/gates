@@ -115,8 +115,8 @@ func Get(ctx context.Context, bootstrap, id, out string) error {
 	if !validID(id) {
 		return errors.New("not a file id, copy one from the list command")
 	}
-	if _, err := os.Lstat(out); !errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("%s: already exists or cannot be checked", out)
+	if err := checkFree(out); err != nil {
+		return err
 	}
 	nodes, err := getNodes(ctx, bootstrap)
 	if err != nil {
@@ -147,7 +147,17 @@ func Get(ctx context.Context, bootstrap, id, out string) error {
 	if err := f.Close(); err != nil {
 		return err
 	}
+	if err := checkFree(out); err != nil {
+		return err
+	}
 	return os.Rename(part, out)
+}
+
+func checkFree(path string) error {
+	if _, err := os.Lstat(path); !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("%s: already exists or cannot be checked", path)
+	}
+	return nil
 }
 
 func findSources(ctx context.Context, nodes []*pb.Node, id string) (sources []*source, pieces *pb.GetPiecesResponse) {
