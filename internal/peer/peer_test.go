@@ -8,9 +8,12 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/YacineMK/gates/internal/bootstrap"
 	"github.com/YacineMK/gates/pkg/db"
@@ -145,5 +148,63 @@ func TestListAndGet(t *testing.T) {
 	}
 	if err := Get(ctx, addr, idOf(t, "unknown"), filepath.Join(t.TempDir(), "out")); err == nil {
 		t.Error("Get of an unknown hash succeeded")
+	}
+}
+
+type liar struct {
+	*Server
+}
+
+func (liar) Download(_ *pb.DownloadRequest, stream grpc.ServerStreamingServer[pb.Chunk]) error {
+	return stream.Send(&pb.Chunk{Data: []byte("fake")})
+}
+
+type forger struct {
+	*Server
+}
+
+func (forger) GetPieces(context.Context, *pb.GetPiecesRequest) (*pb.GetPiecesResponse, error) {
+	return &pb.GetPiecesResponse{Size: 4, Hashes: make([]byte, 32)}, nil
+}
+
+type limited struct {
+	*Server
+	left atomic.Int64
+}
+
+func (l *limited) Download(req *pb.DownloadRequest, stream grpc.ServerStreamingServer[pb.Chunk]) error {
+	if l.left.Add(-1) < 0 {
+		return status.Error(codes.Unavailable, "gone")
+	}
+	return l.Server.Download(req, stream)
+}
+
+func TestGetSurvivesBadPeers(t *testing.T) {
+	ctx := context.Background()
+	addr := startBootstrap(t)
+	content := strings.Repeat("0123456789", 2<<20)
+	share := t.TempDir()
+	write(t, filepath.Join(share, "file"), content)
+	files := shareDir(t, share)
+	dying := &limited{Server: files}
+	dying.left.Store(1)
+	startPeer(t, addr, "liar", liar{files})
+	startPeer(t, addr, "forger", forger{files})
+	startPeer(t, addr, "dying", dying)
+
+	out := filepath.Join(t.TempDir(), "out")
+	if err := Get(ctx, addr, idOf(t, content), out); err == nil {
+		t.Fatal("Get succeeded without a good peer")
+	}
+	if _, err := os.Lstat(out); err == nil {
+		t.Fatal("unfinished download got its final name")
+	}
+
+	startPeer(t, addr, "honest", files)
+	if err := Get(ctx, addr, idOf(t, content), out); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(out); err != nil || string(got) != content {
+		t.Errorf("got %d bytes, err %v, want %d bytes", len(got), err, len(content))
 	}
 }
