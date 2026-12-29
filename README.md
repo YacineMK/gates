@@ -20,3 +20,13 @@ make build
 ```
 
 Flags go before the command. Run `make` to see the development targets.
+
+## Good to know
+
+- Only files directly in the shared directory are shared, not subdirectories,
+  symlinks or dotfiles. Changes show up within about 20 seconds.
+- Peers disappear from the list about a minute after they stop.
+- Downloads are checked against their SHA-256 hash.
+- There is no login or encryption: everyone who can reach a peer can read what
+  it shares. Use it on a network you trust.
+- Peers behind NAT are not reachable from outside their network.
