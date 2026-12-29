@@ -49,7 +49,7 @@ func TestRegisterAndGetNodes(t *testing.T) {
 
 	for _, req := range []*pb.RegisterRequest{
 		{NodeId: "a", Address: "10.0.0.1", Port: "9000"},
-		{NodeId: "b", Address: "10.0.0.2", Port: "9001"},
+		{NodeId: "b", Address: "10.0.0.2", Port: "09001"},
 		{NodeId: "a", Address: "10.0.0.3", Port: "9002"}, // re-register updates
 	} {
 		resp, err := client.Register(ctx, req)
@@ -73,7 +73,7 @@ func TestRegisterAndGetNodes(t *testing.T) {
 	if nodes[0].GetNodeId() != "a" || nodes[0].GetAddress() != "10.0.0.3" || nodes[0].GetPort() != "9002" {
 		t.Errorf("node a not updated: %v", nodes[0])
 	}
-	if nodes[1].GetNodeId() != "b" {
+	if nodes[1].GetNodeId() != "b" || nodes[1].GetPort() != "9001" {
 		t.Errorf("unexpected second node: %v", nodes[1])
 	}
 }
