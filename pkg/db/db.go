@@ -12,9 +12,10 @@ import (
 
 const schema = `
 CREATE TABLE IF NOT EXISTS nodes (
-	node_id TEXT NOT NULL,
-	address TEXT NOT NULL,
-	port    TEXT NOT NULL,
+	node_id   TEXT NOT NULL,
+	address   TEXT NOT NULL,
+	port      TEXT NOT NULL,
+	last_seen INTEGER NOT NULL,
 	PRIMARY KEY (address, port)
 )`
 
