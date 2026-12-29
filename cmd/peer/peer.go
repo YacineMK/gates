@@ -26,7 +26,7 @@ const usage = `usage: peer [flags] <command>
 commands:
   share <dir>          share the files in a directory
   list                 list files shared by all peers
-  get <sha256> <file>  download a file
+  get <id> <file>      download a file, or continue a stopped download
 
 flags:
 `
